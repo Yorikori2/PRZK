@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PROJECT LEGACY 원화 샘플</title>
+<style>
+:root{--bg:#0e1116;--pn:#1a1f27;--ln:#ffffff1f;--tx:#e9edf2;--mut:#9aa6b4;--ac:#ffd36a;--red:#e2443a}
+:root:not([data-theme="light"]){}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0e1116}}
+:root[data-theme="dark"]{--bg:#0e1116}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+header{padding:14px 16px 6px;display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
+header h1{margin:0;font-size:22px;letter-spacing:1px;font-weight:900}header h1 b{color:var(--red)}header small{color:var(--mut);font-size:12px}
+nav{display:flex;gap:6px;overflow-x:auto;padding:8px 16px;position:sticky;top:0;background:var(--bg);z-index:5;border-bottom:1px solid var(--ln)}
+nav button,.chip{flex:none;background:var(--pn);color:var(--tx);border:1px solid var(--ln);border-radius:999px;padding:7px 12px;font-size:13px;cursor:pointer}
+nav button.on,.chip.on{background:#5a4a1a;border-color:var(--ac);color:#ffe7a8}
+main{padding:12px 16px 40px;max-width:1100px;margin:0 auto}
+section{display:none}section.on{display:block}
+h2{font-size:15px;margin:16px 0 8px;display:flex;align-items:center;gap:8px}h2:before{content:"";width:9px;height:9px;background:var(--tx)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.card{background:linear-gradient(180deg,#232a34,#1a1f27);border:1px solid var(--ln);border-radius:12px;padding:8px 6px 6px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer}
+.card canvas{width:100%;height:110px}.card span{font-size:12px;color:var(--mut)}.card.wide{grid-column:span 2}
+.card:active{transform:scale(.97)}
+#stage{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--ln);background:#000;touch-action:none;user-select:none}
+#cv{display:block;width:100%;height:min(70vh,560px)}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0}.row i{font-style:normal;color:var(--mut);font-size:12px;min-width:56px}
+.hint{position:absolute;left:10px;bottom:10px;font-size:12px;background:#000a;padding:5px 9px;border-radius:8px;color:#dfe6ee;pointer-events:none}
+#stick{position:absolute;width:110px;height:110px;border-radius:50%;border:2px solid #ffffff55;background:#ffffff14;display:none;pointer-events:none}#stick b{position:absolute;left:35px;top:35px;width:40px;height:40px;border-radius:50%;background:#ffffffaa}
+#big{position:fixed;inset:0;background:#000c;display:none;align-items:center;justify-content:center;z-index:20;flex-direction:column;gap:10px}#big canvas{width:min(80vw,420px);height:min(60vh,420px)}#big p{margin:0;font-size:16px;font-weight:700}#big small{color:var(--mut)}
+.orig img{width:100%;border-radius:12px;border:1px solid var(--ln);display:block;margin-bottom:12px}
+</style></head><body>
+<header><h1>PROJECT <b>LEGACY</b></h1><small>원화 샘플 · 보내준 그림을 그대로 잘라서 만들었어요</small></header>
+<nav id="tabs"></nav>
+<main>
+<section id="s-walk"><div class="row"><i>지역</i><span id="zones"></span></div><div class="row"><i>내 캐릭터</i><span id="pcs"></span></div>
+<div id="stage"><canvas id="cv"></canvas><div id="stick"><b></b></div><div class="hint">끌어서 이동 · PC는 WASD/방향키 · 좀비가 따라와요</div></div></section>
+<section id="s-char"><h2>플레이어 캐릭터 (8종)</h2><div class="grid" data-g="player"></div><h2>생존자 NPC & 동료 (12종)</h2><div class="grid" data-g="npc"></div></section>
+<section id="s-enemy"><h2>좀비 (10종)</h2><div class="grid" data-g="zombie"></div><h2>적대 세력 (인간)</h2><div class="grid" data-g="enemy"></div></section>
+<section id="s-car"><h2>차량 & 탈것 (8종)</h2><div class="grid" data-g="vehicle"></div></section>
+<section id="s-bld"><h2>건물</h2><div class="grid" data-g="build"></div><h2>소품 세트</h2><div class="grid" data-g="prop"></div><h2>건물 & 오브젝트 (지도 그림)</h2><div class="grid" data-m="bobj"></div><h2>소품 / 시설물 (지도 그림)</h2><div class="grid" data-m="props"></div><h2>맵 타일 세트</h2><div class="grid" data-m="tiles"></div></section>
+<section id="s-item"><h2>소품 & 아이템</h2><div class="grid" data-g="item"></div></section>
+<section id="s-fx"><h2>이펙트</h2><div class="grid" data-g="fx"></div><h2>UI & 아이콘</h2><div class="grid" data-g="ui"></div></section>
+<section id="s-orig" class="orig"><h2>원본 그림</h2><img src="concept/map.png" alt="월드맵 원화"><img src="concept/cast.png" alt="캐릭터 원화"></section>
+</main>
+<div id="big"><canvas id="bigc" width="420" height="420"></canvas><p id="bign"></p><small>아무 곳이나 누르면 닫혀요</small></div>
+<script>
+const TABS=[['walk','🗺 지역 걷기'],['char','👤 캐릭터'],['enemy','🧟 좀비·적'],['car','🚗 차량'],['bld','🏠 건물·소품'],['item','🎒 아이템'],['fx','✨ 이펙트·UI'],['orig','🖼 원본']];
+/* zones cut from the two pictures: [name, image, x, y, w, h] */
+const ZONES=[['도시 지역','map',4,160,758,262],['숲 지역','map',776,160,756,262],['지하 벙커','map',6,464,754,306],['군사 기지','map',776,464,756,308],
+ ['도시 (거리)','cast',16,182,282,166],['숲 (캠프)','cast',311,182,280,166],['군사 기지 (입구)','cast',603,182,280,166],['야간 / 도심','cast',897,230,400,118]];
+const MAPCUT={bobj:[['건물 & 오브젝트',472,812,546,206]],props:[['소품 / 시설물',1028,812,504,206]],tiles:[['맵 타일 세트',8,812,456,206]]};
+const IMG={},A=new Image();let ATL=null;
+const load=s=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=s});
+Promise.all([load('concept/map.png'),load('concept/cast.png'),load('concept/atlas.png'),fetch('concept/atlas.json').then(r=>r.json())]).then(([m,c,a,j])=>{IMG.map=m;IMG.cast=c;IMG.atlas=a;ATL=j;init()});
+function spr(g,i){const s=ATL[g][i];return{n:s[0],x:s[1],y:s[2],w:s[3],h:s[4]}}
+function fit(cv,s,src,pad=6,t=0){const r=devicePixelRatio||1,W=cv.clientWidth*r,H=cv.clientHeight*r;cv.width=W;cv.height=H;const g=cv.getContext('2d');g.imageSmoothingEnabled=false;
+ const k=Math.min((W-pad*2*r)/s.w,(H-pad*2*r)/s.h);const w=s.w*k,h=s.h*k,bob=Math.sin(t/260)*3*r;
+ g.fillStyle='#00000055';g.beginPath();g.ellipse(W/2,(H+h)/2-2*r,w*.36,5*r,0,0,7);g.fill();g.drawImage(src||IMG.atlas,s.x,s.y,s.w,s.h,(W-w)/2,(H-h)/2+bob,w,h)}
+function init(){
+ const nav=document.getElementById('tabs');nav.innerHTML=TABS.map(([k,n])=>'<button data-t="'+k+'">'+n+'</button>').join('');
+ const show=k=>{document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id=='s-'+k));nav.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t==k));paintCards();try{localStorage.setItem('cc_tab',k)}catch(e){}};
+ nav.onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.t)};
+ document.querySelectorAll('[data-g]').forEach(d=>{const g=d.dataset.g;d.innerHTML=ATL[g].map((s,i)=>'<div class="card'+(s[3]>150?' wide':'')+'" data-i="'+i+'"><canvas></canvas><span>'+s[0]+'</span></div>').join('');
+  d.onclick=e=>{const c=e.target.closest('.card');if(c)openBig(spr(g,+c.dataset.i),IMG.atlas)}});
+ document.querySelectorAll('[data-m]').forEach(d=>{const L=MAPCUT[d.dataset.m];d.innerHTML=L.map((s,i)=>'<div class="card wide" style="grid-column:1/-1" data-i="'+i+'"><canvas style="height:220px"></canvas><span>'+s[0]+'</span></div>').join('');
+  d.onclick=e=>{const c=e.target.closest('.card');if(c){const s=L[+c.dataset.i];openBig({n:s[0],x:s[1],y:s[2],w:s[3],h:s[4]},IMG.map,true)}}});
+ document.getElementById('zones').innerHTML=ZONES.map((z,i)=>'<button class="chip" data-z="'+i+'">'+z[0]+'</button>').join(' ');
+ document.getElementById('pcs').innerHTML=ATL.player.map((s,i)=>'<button class="chip" data-p="'+i+'">'+s[0]+'</button>').join(' ');
+ document.getElementById('zones').onclick=e=>{const b=e.target.closest('[data-z]');if(b)setZone(+b.dataset.z)};
+ document.getElementById('pcs').onclick=e=>{const b=e.target.closest('[data-p]');if(b){W.pc=+b.dataset.p;paintChips()}};
+ let t0='walk';try{t0=localStorage.getItem('cc_tab')||'walk'}catch(e){}show(t0);setZone(0);requestAnimationFrame(loop);addEventListener('resize',paintCards)}
+function paintCards(){document.querySelectorAll('section.on [data-g] .card').forEach(c=>{const g=c.parentNode.dataset.g;fit(c.querySelector('canvas'),spr(g,+c.dataset.i))});
+ document.querySelectorAll('section.on [data-m] .card').forEach(c=>{const s=MAPCUT[c.parentNode.dataset.m][+c.dataset.i];fit(c.querySelector('canvas'),{x:s[1],y:s[2],w:s[3],h:s[4]},IMG.map,2)})}
+let BIG=null;function openBig(s,src,still){BIG={s,src,still};document.getElementById('bign').textContent=s.n;document.getElementById('big').style.display='flex'}
+document.getElementById('big').onclick=()=>{BIG=null;document.getElementById('big').style.display='none'};
+/* ---------- walking scene ---------- */
+const cv=document.getElementById('cv'),g=cv.getContext('2d');
+const W={z:0,pc:0,p:{x:0,y:0,fx:1,t:0,mv:0},zs:[],al:[],cam:{x:0,y:0},key:{},stick:null};
+let K=3; /* world scale: the picture fills the view, at least ×2.2 */
+const PH=24; /* character height in picture pixels (matches the people drawn in the scenes) */
+function setZone(i){W.z=i;const z=ZONES[i];W.p.x=z[4]/2;W.p.y=z[5]*.62;W.zs=[];W.al=[];
+ for(let k=0;k<6;k++){const a=Math.random()*6.28,d=90+Math.random()*120;W.zs.push({k:Math.random()*9|0,x:W.p.x+Math.cos(a)*d,y:W.p.y+Math.sin(a)*d*.6,fx:1,t:Math.random()*9,sp:14+Math.random()*10})}
+ if(Math.random()<2){const b=ATL.zombie.length-1;W.zs[0].k=Math.random()<.3?b:W.zs[0].k}
+ W.al=[{k:0,x:W.p.x-20,y:W.p.y+8,fx:1,t:0},{k:1,x:W.p.x+20,y:W.p.y+8,fx:1,t:0}];paintChips()}
+function paintChips(){document.querySelectorAll('[data-z]').forEach(b=>b.classList.toggle('on',+b.dataset.z==W.z));document.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('on',+b.dataset.p==W.pc))}
+addEventListener('keydown',e=>W.key[e.key.toLowerCase()]=1);addEventListener('keyup',e=>W.key[e.key.toLowerCase()]=0);
+const st=document.getElementById('stage'),sk=document.getElementById('stick');
+st.addEventListener('pointerdown',e=>{const r=st.getBoundingClientRect();W.stick={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0};sk.style.display='block';sk.style.left=(e.clientX-r.left-55)+'px';sk.style.top=(e.clientY-r.top-55)+'px';st.setPointerCapture(e.pointerId)});
+st.addEventListener('pointermove',e=>{const s=W.stick;if(!s||s.id!=e.pointerId)return;let dx=e.clientX-s.x,dy=e.clientY-s.y;const l=Math.hypot(dx,dy);if(l>40){dx*=40/l;dy*=40/l}s.dx=dx/40;s.dy=dy/40;sk.firstChild.style.transform='translate('+dx+'px,'+dy+'px)'});
+const end=()=>{W.stick=null;sk.style.display='none';sk.firstChild.style.transform=''};st.addEventListener('pointerup',end);st.addEventListener('pointercancel',end);
+function drawChar(s,x,y,fx,t,mv,shade){const h=PH*K*(s.h>100?1:.92)*(s.w>120?1.35:1),w=s.w*h/s.h,bob=mv?Math.abs(Math.sin(t*9))*-3:Math.sin(t*2)*1;
+ g.fillStyle='#0006';g.beginPath();g.ellipse(x,y,w*.32,h*.06,0,0,7);g.fill();
+ g.save();g.translate(x,y+bob);g.scale(fx,1);if(mv)g.rotate(Math.sin(t*9)*.05);g.drawImage(IMG.atlas,s.x,s.y,s.w,s.h,-w/2,-h,w,h);g.restore()}
+let last=performance.now();
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;requestAnimationFrame(loop);
+ if(BIG){const c=document.getElementById('bigc');fit(c,BIG.s,BIG.src,10,BIG.still?0:now)}
+ if(!document.getElementById('s-walk').classList.contains('on'))return;
+ const r=devicePixelRatio||1,CW=cv.clientWidth*r,CH=cv.clientHeight*r;if(cv.width!=CW||cv.height!=CH){cv.width=CW;cv.height=CH}
+ const z=ZONES[W.z],src=IMG[z[1]],p=W.p;let ix=(W.key.d||W.key.arrowright?1:0)-(W.key.a||W.key.arrowleft?1:0),iy=(W.key.s||W.key.arrowdown?1:0)-(W.key.w||W.key.arrowup?1:0);
+ if(W.stick){ix=W.stick.dx;iy=W.stick.dy}const l=Math.hypot(ix,iy);p.mv=l>.15;if(l>1){ix/=l;iy/=l}
+ p.x=Math.max(6,Math.min(z[4]-6,p.x+ix*60*dt));p.y=Math.max(PH,Math.min(z[5]-2,p.y+iy*60*dt));if(Math.abs(ix)>.1)p.fx=ix<0?-1:1;p.t+=dt;
+ for(const a of W.zs){const dx=p.x-a.x,dy=p.y-a.y,d=Math.hypot(dx,dy);a.mv=d>16&&d<200;if(a.mv){a.x+=dx/d*a.sp*dt;a.y+=dy/d*a.sp*dt;a.fx=dx<0?-1:1}a.t+=dt}
+ W.al.forEach((a,i)=>{const tx=p.x+(i?18:-18),ty=p.y+10,dx=tx-a.x,dy=ty-a.y,d=Math.hypot(dx,dy);a.mv=d>3;if(a.mv){const v=Math.min(d,54*dt*(d>40?1.4:1));a.x+=dx/d*v;a.y+=dy/d*v;if(Math.abs(dx)>1)a.fx=dx<0?-1:1}a.t+=dt});
+ K=Math.max(CH/z[5],CW/z[4],2.2*r);const SC=K;const vw=CW/SC,vh=CH/SC;W.cam.x=Math.max(0,Math.min(z[4]-vw,p.x-vw/2));W.cam.y=Math.max(0,Math.min(z[5]-vh,p.y-vh/2));if(z[4]<vw)W.cam.x=(z[4]-vw)/2;if(z[5]<vh)W.cam.y=(z[5]-vh)/2;
+ g.fillStyle='#0b0d10';g.fillRect(0,0,CW,CH);g.imageSmoothingEnabled=false;
+ g.drawImage(src,z[2],z[3],z[4],z[5],-W.cam.x*SC,-W.cam.y*SC,z[4]*SC,z[5]*SC);
+ const L=[...W.zs.map(a=>({a,s:spr('zombie',a.k)})),...W.al.map(a=>({a,s:spr('npc',a.k)})),{a:p,s:spr('player',W.pc)}].sort((u,v)=>u.a.y-v.a.y);
+ for(const{a,s}of L)drawChar(s,(a.x-W.cam.x)*SC,(a.y-W.cam.y)*SC,a.fx,a.t,a.mv);
+ g.font=(12*r)+'px system-ui';g.fillStyle='#fff';g.textAlign='center';g.fillText(ZONES[W.z][0],CW/2,18*r)}
+</script></body></html>
