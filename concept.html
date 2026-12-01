@@ -76,7 +76,7 @@ const cv=document.getElementById('cv'),g=cv.getContext('2d');
 const W={z:0,pc:0,p:{x:0,y:0,fx:1,t:0,mv:0},zs:[],al:[],cam:{x:0,y:0},key:{},stick:null};
 let K=3; /* world scale: the picture fills the view, at least ×2.2 */
 const PH=24; /* character height in picture pixels (matches the people drawn in the scenes) */
-function setZone(i){W.z=i;const z=ZONES[i];W.p.x=z[4]/2;W.p.y=z[5]*.62;W.zs=[];W.al=[];
+function setZone(i){W.z=i;const z=ZONES[i];MOOD=zoneMood(z);W.p.x=z[4]/2;W.p.y=z[5]*.62;W.zs=[];W.al=[];
  for(let k=0;k<6;k++){const a=Math.random()*6.28,d=90+Math.random()*120;W.zs.push({k:Math.random()*9|0,x:W.p.x+Math.cos(a)*d,y:W.p.y+Math.sin(a)*d*.6,fx:1,t:Math.random()*9,sp:14+Math.random()*10})}
  if(Math.random()<2){const b=ATL.zombie.length-1;W.zs[0].k=Math.random()<.3?b:W.zs[0].k}
  W.al=[{k:0,x:W.p.x-20,y:W.p.y+8,fx:1,t:0},{k:1,x:W.p.x+20,y:W.p.y+8,fx:1,t:0}];paintChips()}
@@ -86,9 +86,28 @@ const st=document.getElementById('stage'),sk=document.getElementById('stick');
 st.addEventListener('pointerdown',e=>{const r=st.getBoundingClientRect();W.stick={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0};sk.style.display='block';sk.style.left=(e.clientX-r.left-55)+'px';sk.style.top=(e.clientY-r.top-55)+'px';st.setPointerCapture(e.pointerId)});
 st.addEventListener('pointermove',e=>{const s=W.stick;if(!s||s.id!=e.pointerId)return;let dx=e.clientX-s.x,dy=e.clientY-s.y;const l=Math.hypot(dx,dy);if(l>40){dx*=40/l;dy*=40/l}s.dx=dx/40;s.dy=dy/40;sk.firstChild.style.transform='translate('+dx+'px,'+dy+'px)'});
 const end=()=>{W.stick=null;sk.style.display='none';sk.firstChild.style.transform=''};st.addEventListener('pointerup',end);st.addEventListener('pointercancel',end);
-function drawChar(s,x,y,fx,t,mv,shade){const h=PH*K*(s.h>100?1:.92)*(s.w>120?1.35:1),w=s.w*h/s.h,bob=mv?Math.abs(Math.sin(t*9))*-3:Math.sin(t*2)*1;
- g.fillStyle='#0006';g.beginPath();g.ellipse(x,y,w*.32,h*.06,0,0,7);g.fill();
- g.save();g.translate(x,y+bob);g.scale(fx,1);if(mv)g.rotate(Math.sin(t*9)*.05);g.drawImage(IMG.atlas,s.x,s.y,s.w,s.h,-w/2,-h,w,h);g.restore()}
+/* ---- blending characters into the picture ----
+   1) each sprite is re-drawn at the map's own pixel size (2 dots per map pixel) so it has the same chunky pixels as the background
+   2) it takes on the zone's light: a wash of the zone's average colour, darker in dark zones
+   3) a soft shadow falls the same way as the shadows painted in the map (down-right)
+   4) one colour grade + vignette goes over everything at the end, background and characters together */
+const D=2,SPC={};let MOOD={c:[128,128,128],lum:.5,night:0};
+function zoneMood(z){const c=document.createElement('canvas');c.width=c.height=8;const q=c.getContext('2d');q.drawImage(IMG[z[1]],z[2],z[3],z[4],z[5],0,0,8,8);
+ const d=q.getImageData(0,0,8,8).data;let r=0,gg=0,b=0;for(let i=0;i<d.length;i+=4){r+=d[i];gg+=d[i+1];b+=d[i+2]}const n=d.length/4;r/=n;gg/=n;b/=n;
+ const lum=(r*.3+gg*.59+b*.11)/255;return{c:[r|0,gg|0,b|0],lum,night:/야간|벙커/.test(z[0])?1:0}}
+function sprFor(key,s,hm){const k=key+'|'+W.z+'|'+hm;if(SPC[k])return SPC[k];const wm=s.w*hm/s.h,cw=Math.max(4,Math.round(wm*D)),ch=Math.max(4,Math.round(hm*D));
+ const c=document.createElement('canvas');c.width=cw;c.height=ch;const q=c.getContext('2d');q.imageSmoothingEnabled=true;q.imageSmoothingQuality='high';q.drawImage(IMG.atlas,s.x,s.y,s.w,s.h,0,0,cw,ch);
+ /* hard alpha edge, like hand-placed pixels */const id=q.getImageData(0,0,cw,ch),d=id.data;for(let i=3;i<d.length;i+=4)d[i]=d[i]>110?255:0;q.putImageData(id,0,0);
+ q.globalCompositeOperation='source-atop';const m=MOOD;q.fillStyle='rgba('+m.c.join(',')+','+(m.night?.32:.2)+')';q.fillRect(0,0,cw,ch);
+ const dk=Math.max(0,.55-m.lum)*.9+(m.night?.18:0);if(dk>0){q.fillStyle='rgba(8,12,24,'+dk.toFixed(2)+')';q.fillRect(0,0,cw,ch)}
+ /* rim light from the top-left, the way the map is lit */const gr=q.createLinearGradient(0,0,cw,ch);gr.addColorStop(0,'rgba(255,240,210,'+(m.night?.05:.12)+')');gr.addColorStop(.5,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,20,.14)');q.fillStyle=gr;q.fillRect(0,0,cw,ch);
+ return SPC[k]=c}
+function drawChar(key,s,x,y,fx,t,mv){const hm=PH*(s.h>100?1:.92)*(s.w>120?1.35:1),c=sprFor(key,s,Math.round(hm)),h=c.height/D*K,w=c.width/D*K,bob=Math.round(mv?Math.abs(Math.sin(t*9))*-1.2:0)*K/D;
+ /* shadow: soft, cast down-right like the painted ones */g.save();g.fillStyle=MOOD.night?'rgba(0,0,10,.5)':'rgba(10,14,20,.38)';g.beginPath();g.ellipse(x+w*.08,y-K*.3,w*.34,K*1.1,0,0,7);g.fill();
+ g.globalAlpha=.22;g.translate(x,y);g.transform(1,0,-.55,.32,0,0);g.scale(fx,1);g.drawImage(c,-w/2,-h,w,h);g.restore();
+ g.save();g.translate(Math.round(x),Math.round(y+bob));g.scale(fx,1);g.imageSmoothingEnabled=false;g.drawImage(c,-w/2,-h,w,h);g.restore()}
+function grade(CW,CH){const m=MOOD;g.save();g.globalCompositeOperation='soft-light';g.fillStyle='rgba('+m.c.join(',')+',.35)';g.fillRect(0,0,CW,CH);g.globalCompositeOperation='source-over';
+ const v=g.createRadialGradient(CW/2,CH/2,Math.min(CW,CH)*.35,CW/2,CH/2,Math.max(CW,CH)*.75);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,m.night?'rgba(0,0,12,.55)':'rgba(0,0,0,.35)');g.fillStyle=v;g.fillRect(0,0,CW,CH);g.restore()}
 let last=performance.now();
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;requestAnimationFrame(loop);
  if(BIG){const c=document.getElementById('bigc');fit(c,BIG.s,BIG.src,10,BIG.still?0:now)}
@@ -102,7 +121,7 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;requestAnimat
  K=Math.max(CH/z[5],CW/z[4],2.2*r);const SC=K;const vw=CW/SC,vh=CH/SC;W.cam.x=Math.max(0,Math.min(z[4]-vw,p.x-vw/2));W.cam.y=Math.max(0,Math.min(z[5]-vh,p.y-vh/2));if(z[4]<vw)W.cam.x=(z[4]-vw)/2;if(z[5]<vh)W.cam.y=(z[5]-vh)/2;
  g.fillStyle='#0b0d10';g.fillRect(0,0,CW,CH);g.imageSmoothingEnabled=false;
  g.drawImage(src,z[2],z[3],z[4],z[5],-W.cam.x*SC,-W.cam.y*SC,z[4]*SC,z[5]*SC);
- const L=[...W.zs.map(a=>({a,s:spr('zombie',a.k)})),...W.al.map(a=>({a,s:spr('npc',a.k)})),{a:p,s:spr('player',W.pc)}].sort((u,v)=>u.a.y-v.a.y);
- for(const{a,s}of L)drawChar(s,(a.x-W.cam.x)*SC,(a.y-W.cam.y)*SC,a.fx,a.t,a.mv);
+ const L=[...W.zs.map(a=>({a,k:'z'+a.k,s:spr('zombie',a.k)})),...W.al.map(a=>({a,k:'n'+a.k,s:spr('npc',a.k)})),{a:p,k:'p'+W.pc,s:spr('player',W.pc)}].sort((u,v)=>u.a.y-v.a.y);
+ for(const{a,k,s}of L)drawChar(k,s,(a.x-W.cam.x)*SC,(a.y-W.cam.y)*SC,a.fx,a.t,a.mv);grade(CW,CH);
  g.font=(12*r)+'px system-ui';g.fillStyle='#fff';g.textAlign='center';g.fillText(ZONES[W.z][0],CW/2,18*r)}
 </script></body></html>
