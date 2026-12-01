@@ -30,7 +30,7 @@ h2{font-size:15px;margin:16px 0 8px;display:flex;align-items:center;gap:8px}h2:b
 <header><h1>PROJECT <b>LEGACY</b></h1><small>원화 샘플 · 캐릭터는 원화에서 잘라내고, 배경은 원화를 참고해 새로 그렸어요</small></header>
 <nav id="tabs"></nav>
 <main>
-<section id="s-walk"><div class="row"><i>지역</i><span id="zones"></span></div><div class="row"><i>내 캐릭터</i><span id="pcs"></span></div>
+<section id="s-walk"><div class="row"><i>지역</i><span id="zones"></span></div><div class="row"><i>느낌</i><span id="moods"></span></div><div class="row"><i>내 캐릭터</i><span id="pcs"></span></div>
 <div id="stage"><canvas id="cv"></canvas><div id="stick"><b></b></div><div class="hint">끌어서 이동 · PC는 WASD/방향키 · 나무·건물 뒤로 지나갈 수 있어요</div></div></section>
 <section id="s-char"><h2>플레이어 캐릭터 (8종)</h2><div class="grid" data-g="player"></div><h2>생존자 NPC & 동료 (12종)</h2><div class="grid" data-g="npc"></div></section>
 <section id="s-enemy"><h2>좀비 (10종)</h2><div class="grid" data-g="zombie"></div><h2>적대 세력 (인간)</h2><div class="grid" data-g="enemy"></div></section>
@@ -63,6 +63,8 @@ function init(){
  document.getElementById('zones').innerHTML=ZONES.map((z,i)=>'<button class="chip" data-z="'+i+'">'+z[1]+'</button>').join(' ');
  document.getElementById('pcs').innerHTML=ATL.player.map((s,i)=>'<button class="chip" data-p="'+i+'">'+s[0]+'</button>').join(' ');
  document.getElementById('zones').onclick=e=>{const b=e.target.closest('[data-z]');if(b)setZone(+b.dataset.z)};
+ document.getElementById('moods').innerHTML=CMAP.MOODS.map(([k,n])=>'<button class="chip" data-mo="'+k+'">'+n+'</button>').join(' ');
+ document.getElementById('moods').onclick=e=>{const b=e.target.closest('[data-mo]');if(b){W.mood=b.dataset.mo;const p0=[W.p.x,W.p.y];setZone(W.z);if(!solidAt(W.M,p0[0],p0[1])){W.p.x=p0[0];W.p.y=p0[1]}}};
  document.getElementById('pcs').onclick=e=>{const b=e.target.closest('[data-p]');if(b){W.pc=+b.dataset.p;paintChips()}};
  let t0='walk';try{t0=localStorage.getItem('cc_tab')||'walk'}catch(e){}show(t0);setZone(0);requestAnimationFrame(loop);addEventListener('resize',paintCards)}
 function paintCards(){document.querySelectorAll('section.on [data-g] .card').forEach(c=>{const g=c.parentNode.dataset.g;fit(c.querySelector('canvas'),spr(g,+c.dataset.i))});
@@ -73,9 +75,9 @@ document.getElementById('big').onclick=()=>{BIG=null;document.getElementById('bi
 const cv=document.getElementById('cv'),g=cv.getContext('2d');
 /* backgrounds are drawn in code (concept_map.js), after the concept sheet — not the picture itself */
 const ZONES=CMAP.ZONES,MAPS={};
-const W={z:0,pc:0,p:{x:0,y:0,fx:1,t:0,mv:0},zs:[],al:[],cam:{x:0,y:0},key:{},stick:null,M:null};
+const W={z:0,pc:0,mood:'base',p:{x:0,y:0,fx:1,t:0,mv:0},zs:[],al:[],cam:{x:0,y:0},key:{},stick:null,M:null};
 let K=2;const PH=46,SPD=105;
-function mapOf(i){const k=ZONES[i][0];return MAPS[k]||(MAPS[k]=CMAP.build(k))}
+function mapOf(i){const k=ZONES[i][0]+'|'+W.mood;return MAPS[k]||(MAPS[k]=CMAP.build(ZONES[i][0],W.mood))}
 function solidAt(M,x,y){if(x<8||y<8||x>M.w-8||y>M.h-2)return 1;
  for(const o of M.objs){const s=o.solid;if(!s)continue;const sx=o.x+s[0],sy=o.y+s[1];if(x>sx-5&&x<sx+s[2]+5&&y>sy-2&&y<sy+s[3]+3)return 1}
  if(M.water){const w=M.water,b=M.bridge;if(x>w[0]&&x<w[0]+w[2]&&!(b&&y>b[1]+6&&y<b[1]+b[3]-4))return 1}return 0}
@@ -83,7 +85,7 @@ function freeSpot(M,cx,cy,r0,r1){for(let i=0;i<200;i++){const a=Math.random()*6.
 function setZone(i){W.z=i;const M=W.M=mapOf(i);MOOD=groundMood(M);const p=W.p;[p.x,p.y]=M.start;W.zs=[];
  for(let k=0;k<7;k++){const[x,y]=freeSpot(M,p.x,p.y,260,600);W.zs.push({k:k==0&&Math.random()<.35?ATL.zombie.length-1:Math.random()*9|0,x,y,fx:1,t:Math.random()*9,sp:30+Math.random()*22})}
  W.al=[{k:0,x:p.x-30,y:p.y+14,fx:1,t:0},{k:1,x:p.x+30,y:p.y+14,fx:1,t:0}];paintChips()}
-function paintChips(){document.querySelectorAll('[data-z]').forEach(b=>b.classList.toggle('on',+b.dataset.z==W.z));document.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('on',+b.dataset.p==W.pc))}
+function paintChips(){document.querySelectorAll('[data-mo]').forEach(b=>b.classList.toggle('on',b.dataset.mo==W.mood));document.querySelectorAll('[data-z]').forEach(b=>b.classList.toggle('on',+b.dataset.z==W.z));document.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('on',+b.dataset.p==W.pc))}
 addEventListener('keydown',e=>W.key[e.key.toLowerCase()]=1);addEventListener('keyup',e=>W.key[e.key.toLowerCase()]=0);
 const st=document.getElementById('stage'),sk=document.getElementById('stick');
 st.addEventListener('pointerdown',e=>{const r=st.getBoundingClientRect();W.stick={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0};sk.style.display='block';sk.style.left=(e.clientX-r.left-55)+'px';sk.style.top=(e.clientY-r.top-55)+'px';st.setPointerCapture(e.pointerId)});
@@ -99,15 +101,15 @@ const D=1,SPC={};let MOOD={c:[128,128,128],lum:.5,night:0};
 function groundMood(M){const c=document.createElement('canvas');c.width=c.height=8;const q=c.getContext('2d');q.drawImage(M.ground,0,0,8,8);
  const d=q.getImageData(0,0,8,8).data;let r=0,gg=0,b=0;for(let i=0;i<d.length;i+=4){r+=d[i];gg+=d[i+1];b+=d[i+2]}const n=d.length/4;r/=n;gg/=n;b/=n;
  return{c:[r|0,gg|0,b|0],lum:(r*.3+gg*.59+b*.11)/255,night:M.dark?1:0}}
-function sprFor(key,s,hm){const k=key+'|'+W.z+'|'+hm;if(SPC[k])return SPC[k];const wm=s.w*hm/s.h,cw=Math.max(4,Math.round(wm*D)),ch=Math.max(4,Math.round(hm*D));
+function sprFor(key,s,hm){const k=key+'|'+W.z+'|'+W.mood+'|'+hm;if(SPC[k])return SPC[k];const wm=s.w*hm/s.h,cw=Math.max(4,Math.round(wm*D)),ch=Math.max(4,Math.round(hm*D));
  const c=document.createElement('canvas');c.width=cw;c.height=ch;const q=c.getContext('2d');q.imageSmoothingEnabled=true;q.imageSmoothingQuality='high';q.drawImage(IMG.atlas,s.x,s.y,s.w,s.h,0,0,cw,ch);
  const id=q.getImageData(0,0,cw,ch),d=id.data;for(let i=3;i<d.length;i+=4)d[i]=d[i]>110?255:0;q.putImageData(id,0,0);
  q.globalCompositeOperation='source-atop';const m=MOOD;q.fillStyle='rgba('+m.c.join(',')+','+(m.night?.25:.14)+')';q.fillRect(0,0,cw,ch);
- const gr=q.createLinearGradient(0,0,cw,ch);gr.addColorStop(0,'rgba(255,240,210,.12)');gr.addColorStop(.5,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,20,.16)');q.fillStyle=gr;q.fillRect(0,0,cw,ch);
+ if(W.M&&W.M.tint){q.fillStyle=W.M.tint;q.fillRect(0,0,cw,ch)}const gr=q.createLinearGradient(0,0,cw,ch);gr.addColorStop(0,'rgba(255,240,210,.12)');gr.addColorStop(.5,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,20,.16)');q.fillStyle=gr;q.fillRect(0,0,cw,ch);
  return SPC[k]=c}
 function drawChar(key,s,x,y,fx,t,mv){const hm=PH*(s.h>100?1:.92)*(s.w>120?1.3:1),c=sprFor(key,s,Math.round(hm)),h=c.height/D*K,w=c.width/D*K,bob=Math.round(mv?Math.abs(Math.sin(t*10))*-1.5:0)*K;
  g.save();g.fillStyle=MOOD.night?'rgba(0,0,10,.5)':'rgba(10,14,20,.4)';g.beginPath();g.ellipse(x+w*.06,y-K,w*.32,K*3,0,0,7);g.fill();
- g.globalAlpha=MOOD.night?.12:.24;g.translate(x,y);g.transform(1,0,.6,.3,0,0);g.scale(fx,1);g.filter='brightness(0)';g.drawImage(c,-w/2,-h,w,h);g.restore();
+ g.globalAlpha=MOOD.night?.12:.24;g.translate(x,y);g.transform(1,0,W.M&&W.M.longShadow?1.3:.6,W.M&&W.M.longShadow?.42:.3,0,0);g.scale(fx,1);g.filter='brightness(0)';g.drawImage(c,-w/2,-h,w,h);g.restore();
  g.save();g.translate(Math.round(x),Math.round(y+bob));g.scale(fx,1);if(mv)g.rotate(Math.sin(t*10)*.04);g.imageSmoothingEnabled=false;g.drawImage(c,-w/2,-h,w,h);g.restore()}
 /* object shadows: the same long down-right shadow, cut from the object's own shape */
 const OSH=new Map();function objShadow(o){if(OSH.has(o.c))return OSH.get(o.c);const c=document.createElement('canvas');c.width=o.c.width;c.height=o.c.height;const q=c.getContext('2d');q.drawImage(o.c,0,0);q.globalCompositeOperation='source-in';q.fillStyle='#000';q.fillRect(0,0,c.width,c.height);OSH.set(o.c,c);return c}
@@ -117,6 +119,17 @@ function grade(CW,CH,M,now){const m=MOOD;g.save();
   const gr=g.createRadialGradient(sx,sy,0,sx,sy,rr);gr.addColorStop(0,c+(M.dark?'55':'33'));gr.addColorStop(1,c+'00');g.fillStyle=gr;g.fillRect(sx-rr,sy-rr,rr*2,rr*2)}
  g.globalCompositeOperation='source-over';
  const v=g.createRadialGradient(CW/2,CH/2,Math.min(CW,CH)*.38,CW/2,CH/2,Math.max(CW,CH)*.78);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,m.night?'rgba(0,0,12,.6)':'rgba(0,0,0,.32)');g.fillStyle=v;g.fillRect(0,0,CW,CH);g.restore()}
+/* weather & smoke, in screen space */
+const FX={drops:[],t:0,flash:0};
+function weather(CW,CH,M,now,dt){const cx=W.cam.x,cy=W.cam.y;
+ if(M.tint){g.save();g.fillStyle=M.tint;g.globalCompositeOperation='soft-light';g.fillRect(0,0,CW,CH);g.restore()}
+ if(M.smoke)for(const[x,y]of M.smoke){for(let i=0;i<10;i++){const t=(now/1000*.35+i/10)%1,sx=(x-cx+Math.sin(t*6+i)*8+t*30)*K,sy=(y-cy-t*120)*K,r=(6+t*22)*K;g.fillStyle='rgba(40,40,44,'+(.35*(1-t)).toFixed(3)+')';g.beginPath();g.arc(sx,sy,r,0,7);g.fill()}}
+ if(M.fires)for(const[x,y]of M.fires){const sx=(x-cx)*K,sy=(y-cy+14)*K;for(let i=0;i<6;i++){const t=now/100+i*1.9,c=i%3;g.fillStyle=['#e8502a','#ff9a3a','#ffdf6a'][c];const fh=(12-c*3+Math.sin(t)*4)*K;g.fillRect(sx+(Math.sin(t*1.2+i)*8-2)*K,sy-fh,(5-c)*K,fh)}}
+ const r=devicePixelRatio||1;
+ if(M.rain||M.snow){const want=M.rain?260:160;while(FX.drops.length<want)FX.drops.push({x:Math.random(),y:Math.random(),z:.5+Math.random()*.5});
+  g.save();for(const d of FX.drops){if(M.rain){d.y+=dt*1.6*d.z;d.x+=dt*.12*d.z}else{d.y+=dt*.12*d.z;d.x+=Math.sin(now/900+d.z*20)*dt*.03}if(d.y>1){d.y-=1;d.x=Math.random()}if(d.x>1)d.x-=1;
+   const px=d.x*CW,py=d.y*CH;if(M.rain){g.strokeStyle='rgba(170,200,240,'+(.25+d.z*.3)+')';g.lineWidth=r;g.beginPath();g.moveTo(px,py);g.lineTo(px+3*r*d.z,py+14*r*d.z);g.stroke()}else{g.fillStyle='rgba(255,255,255,'+(.5+d.z*.5)+')';const s=Math.round((1+d.z*2)*r);g.fillRect(px,py,s,s)}}g.restore()}
+ if(M.rain){if(Math.random()<.002)FX.flash=1;if(FX.flash>0){g.fillStyle='rgba(220,230,255,'+(FX.flash*.5)+')';g.fillRect(0,0,CW,CH);FX.flash-=dt*3}}}
 function step(M,a,dx,dy){const nx=a.x+dx,ny=a.y+dy;if(!solidAt(M,nx,a.y))a.x=nx;if(!solidAt(M,a.x,ny))a.y=ny}
 let last=performance.now();
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;requestAnimationFrame(loop);
@@ -133,13 +146,14 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;requestAnimat
  g.drawImage(M.ground,cx,cy,vw,vh,0,0,CW,CH);
  const vis=M.objs.filter(o=>o.x+o.c.width>cx-60&&o.x-o.c.width<cx+vw+60&&o.y>cy-20&&o.y-o.c.height<cy+vh+20);
  /* long shadows of trees/buildings first, flat on the ground */
- g.save();g.globalAlpha=M.dark?.18:.26;if(!M.noShadow)for(const o of vis){if(o.fire)continue;const sc=objShadow(o);g.save();g.translate((o.x-cx)*K,(o.y-cy)*K);g.transform(1,0,.6,.3,0,0);g.drawImage(sc,-o.ox*K,-o.oy*K,o.c.width*K,o.c.height*K);g.restore()}g.restore();
+ g.save();g.globalAlpha=M.dark?.18:.26;if(!M.noShadow)for(const o of vis){if(o.fire)continue;const sc=objShadow(o);g.save();g.translate((o.x-cx)*K,(o.y-cy)*K);g.transform(1,0,M.longShadow?1.3:.6,M.longShadow?.42:.3,0,0);g.drawImage(sc,-o.ox*K,-o.oy*K,o.c.width*K,o.c.height*K);g.restore()}g.restore();
  const L=[...vis.map(o=>({o,y:o.y})),...W.zs.map(a=>({a,y:a.y,k:'z'+a.k,s:spr('zombie',a.k)})),...W.al.map(a=>({a,y:a.y,k:'n'+a.k,s:spr('npc',a.k)})),{a:p,y:p.y,k:'p'+W.pc,s:spr('player',W.pc)}].sort((u,v)=>u.y-v.y);
  for(const e of L){if(e.o){const o=e.o,sx=(o.x-cx)*K,sy=(o.y-cy)*K;
    if(o.rotor){g.drawImage(o.c,sx-o.ox*K,sy-o.oy*K,o.c.width*K,o.c.height*K);g.save();g.translate(sx,sy-40*K);g.rotate(now/90);g.fillStyle='rgba(20,22,26,.55)';for(let i=0;i<4;i++){g.rotate(Math.PI/2);g.fillRect(-2*K,0,4*K,58*K)}g.restore();continue}
    g.drawImage(o.c,sx-o.ox*K,sy-o.oy*K,o.c.width*K,o.c.height*K);
+   if(o.lamp){g.fillStyle='rgba(255,230,160,.18)';g.beginPath();g.ellipse(sx,sy-2*K,26*K,9*K,0,0,7);g.fill()}
    if(o.fire){for(let i=0;i<9;i++){const t=now/110+i*1.7,c=i%3,fx=sx+(Math.sin(t*1.3+i)*(7-c*2)-2)*K,fh=(16-c*4+Math.sin(t)*5)*K;g.fillStyle=['#e8502a','#ff9a3a','#ffdf6a'][c];g.fillRect(fx,sy-8*K-fh,(5-c)*K,fh)}if(Math.random()<.3){g.fillStyle='#ffd06a';g.fillRect(sx+(Math.random()*20-10)*K,sy-(30+Math.random()*20)*K,K*2,K*2)}}}
   else drawChar(e.k,e.s,(e.a.x-cx)*K,(e.a.y-cy)*K,e.a.fx,e.a.t,e.a.mv)}
- grade(CW,CH,M,now);
+ weather(CW,CH,M,now,dt);grade(CW,CH,M,now);
  g.font='600 '+(12*r)+'px system-ui';g.fillStyle='#fff';g.textAlign='center';g.fillText(ZONES[W.z][1],CW/2,18*r)}
 </script></body></html>

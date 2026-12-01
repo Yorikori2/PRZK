@@ -36,11 +36,13 @@ function metal(q,x,y,w,h){tex(q,x,y,w,h,'#4a5058',8,.04,'#40454d');
  for(let yy=y+4;yy<y+h;yy+=T)for(let xx=x+4;xx<x+w;xx+=T){F(q,xx,yy,2,2,'#6a717a');F(q,xx+T-8,yy,2,2,'#6a717a');F(q,xx,yy+T-8,2,2,'#6a717a');F(q,xx+T-8,yy+T-8,2,2,'#6a717a')}}
 function hazard(q,x,y,w,h){q.save();q.beginPath();q.rect(x,y,w,h);q.clip();F(q,x,y,w,h,'#d9a62a');q.fillStyle='#1e1f22';for(let i=-h;i<w;i+=12){q.beginPath();q.moveTo(x+i,y+h);q.lineTo(x+i+6,y+h);q.lineTo(x+i+6+h,y);q.lineTo(x+i+h,y);q.fill()}q.restore()}
 function water(q,x,y,w,h){tex(q,x,y,w,h,'#2e6aa8',10,.06,'#285c94');for(let i=0;i<w*h/120;i++){const px=x+R()*w|0,py=y+R()*h|0;F(q,px,py,ri(3,7),1,R()<.7?'#5b9ad6':'#a9d6f2')}}
+function layer(q,fn){const c=q.canvas,[t,tq]=cnv(c.width,c.height);fn(tq);q.drawImage(t,0,0)}
 function path(q,pts,wd,fn){/* thick wobbly path: stamp circles, then texture via clip */q.save();q.beginPath();for(let i=0;i<pts.length-1;i++){const[a,b]=[pts[i],pts[i+1]],n=Math.hypot(b[0]-a[0],b[1]-a[1])/4;
- for(let k=0;k<=n;k++){const t=k/n,px=a[0]+(b[0]-a[0])*t,py=a[1]+(b[1]-a[1])*t,r=wd/2+Math.sin((px+py)*.05)*3;q.moveTo(px+r,py);q.arc(px,py,r,0,7)}}q.clip();fn();q.restore()}
+ for(let k=0;k<=n;k++){const t=k/n,px=a[0]+(b[0]-a[0])*t,py=a[1]+(b[1]-a[1])*t,r=wd/2+Math.sin((px+py)*.05)*3;q.moveTo(px+r,py);q.arc(px,py,r,0,7)}}q.clip();layer(q,fn);q.restore()}
 
 /* ---------------- object painters (return {c,ox,oy}) ---------------- */
-function pine(s){s=s||1;const w=Math.round(46*s),h=Math.round(74*s);const[c,q]=cnv(w,h);const cx=w/2;
+function pine(s){const r_=pine0(s);r_.tree=1;return r_}
+function pine0(s){s=s||1;const w=Math.round(46*s),h=Math.round(74*s);const[c,q]=cnv(w,h);const cx=w/2;
  F(q,cx-3,h-14*s,6,14*s,'#4a2f1c');F(q,cx-3,h-14*s,2,14*s,'#6b4429');
  const tiers=4;for(let i=0;i<tiers;i++){const ty=4*s+i*14*s,tw=(12+i*8)*s,th=22*s;
   q.fillStyle=OL;q.beginPath();q.moveTo(cx,ty-1);q.lineTo(cx-tw-1,ty+th+1);q.lineTo(cx+tw+1,ty+th+1);q.fill();
@@ -62,8 +64,8 @@ function car(kind,vert){const P={civ:['#8d97a6','#b7c0cc'],taxi:['#d9b13b','#efd
  F(q,4,2,6,2,'#f4e7a0');F(q,W-10,2,6,2,'#f4e7a0');F(q,4,L-4,6,2,'#b8322a');F(q,W-10,L-4,6,2,'#b8322a');
  if(kind=='police'){F(q,5,24,W/2-5,4,'#d8332b');F(q,W/2,24,W/2-5,4,'#2a62d6');F(q,2,30,W-4,8,'#1b1d22')}
  for(let i=0;i<14;i++)F(q,2+R()*(W-4),3+R()*(L-6),1,1,'#5a4a3a');
- if(!vert){const[c,q2]=cnv(L,W);q2.translate(L,0);q2.rotate(Math.PI/2);q2.drawImage(c0,0,0);return{c,ox:L/2,oy:W-2}}
- return{c:c0,ox:W/2,oy:L-2}}
+ if(!vert){const[c,q2]=cnv(L,W);q2.translate(L,0);q2.rotate(Math.PI/2);q2.drawImage(c0,0,0);return{c,ox:L/2,oy:W-2,car:1}}
+ return{c:c0,ox:W/2,oy:L-2,car:1}}
 /* building in 3/4 view: roof (top) W×D, front wall height Hf */
 function building(o){const W=o.w,D=o.d,H=o.h,[c,q]=cnv(W,D+H);const roof=o.roof||'#6c6f79',wall=o.wall||'#5b6787';
  F(q,0,0,W,D+H,OL);F(q,1,1,W-2,D-1,sh(roof,-.25));F(q,4,4,W-8,D-7,roof);tex(q,4,4,W-8,D-7,roof,10,.05,sh(roof,-.15));F(q,1,1,W-2,1,sh(roof,.25));
@@ -77,7 +79,7 @@ function building(o){const W=o.w,D=o.d,H=o.h,[c,q]=cnv(W,D+H);const roof=o.roof|
  else{const fl=Math.max(1,Math.floor((H-14)/20));for(let f=0;f<fl;f++){const y=wy+7+f*20;for(let x=6;x<W-14;x+=16){const br=R()<.15;F(q,x,y,10,12,OL);F(q,x+1,y+1,8,10,br?'#2a2d33':R()<.18?'#e6c86a':'#2d3d5a');if(!br)F(q,x+2,y+2,2,4,'#7fa8d4');if(br)F(q,x+1,y+5,8,2,'#7a5a3a')}F(q,1,y+16,W-2,1,sh(wall,-.25))}
   const dx=o.door??W/2-8;F(q,dx,wy+H-20,16,19,OL);F(q,dx+1,wy+H-19,14,18,'#3a2c22');F(q,dx+1,wy+H-19,14,2,'#6a5038');if(o.awn){F(q,dx-6,wy+H-24,28,5,o.awn);for(let x=dx-6;x<dx+22;x+=4)F(q,x,wy+H-24,2,5,'#e9edf2')}}
  F(q,1,wy+H-3,W-2,2,sh(wall,-.5));
- return{c,ox:W/2,oy:D+H-1,solid:[-W/2+2,-(D+H)+8,W-4,D+H-8]}}
+ return{c,ox:W/2,oy:D+H-1,solid:[-W/2+2,-(D+H)+8,W-4,D+H-8],roofD:D,bld:1}}
 function cabin(){const W=104,D=44,H=40,[c,q]=cnv(W,D+H);F(q,0,0,W,D+H,OL);
  /* slate roof, gable seen from the front */for(let y=1;y<D;y++){const k=y/D;F(q,1,y,W-2,1,sh('#4b5878',-.2+k*.25))}for(let y=4;y<D;y+=5)for(let x=(y%10?0:6)+1;x<W-1;x+=12)F(q,x,y,1,4,'#2f3850');F(q,W/2-1,1,2,D-1,'#69769a');F(q,70,4,10,14,'#6a4a3a');F(q,70,4,10,3,'#8a6a5a');
  for(let y=D;y<D+H-1;y+=6){F(q,1,y,W-2,5,'#7a5234');F(q,1,y,W-2,1,'#9a6c46');F(q,1,y+5,W-2,1,'#4d321e')}
@@ -149,8 +151,8 @@ Z.forest=function(){R=rng(22);const w=T*40,h=T*30,[g,q]=cnv(w,h),objs=[],lights=
  const rvx=w-150;water(q,rvx,0,90,h);for(let y=0;y<h;y++){const e=Math.sin(y*.04)*6;F(q,rvx-4+e,y,6,1,'#5a5a52');F(q,rvx+88+e,y,6,1,'#5a5a52')}
  /* waterfall at the top */for(let y=0;y<70;y++)for(let x=rvx+20;x<rvx+70;x+=3)F(q,x+(y%2),y,2,1,R()<.5?'#d8eefa':'#7fb8e6');blob(q,rvx+45,72,34,10,'#bfe0f5aa');
  const P1=[[0,h*.55],[200,h*.5],[420,h*.52],[600,h*.45],[800,h*.5],[rvx-10,h*.52]],P2=[[560,h],[560,h*.75],[600,h*.48],[620,h*.2],[640,0]];
- path(q,P1,48,()=>dirt(q,0,0,w,h));path(q,P2,40,()=>dirt(q,0,0,w,h));
- /* clearing */q.save();q.beginPath();q.ellipse(600,h*.46,118,66,0,0,7);q.clip();dirt(q,0,0,w,h);q.restore();
+ path(q,P1,48,t=>dirt(t,0,0,w,h));path(q,P2,40,t=>dirt(t,0,0,w,h));
+ /* clearing */q.save();q.beginPath();q.ellipse(600,h*.46,118,66,0,0,7);q.clip();layer(q,t=>dirt(t,520,h*.46-70|0,170,140));q.restore();
  /* bridge */const by=h*.52;F(q,rvx-12,by-26,114,52,OL);for(let x=rvx-10;x<rvx+100;x+=8){F(q,x,by-24,7,48,'#8a5a36');F(q,x,by-24,7,2,'#a8784e')}F(q,rvx-12,by-30,114,4,'#5a3a22');F(q,rvx-12,by+24,114,4,'#5a3a22');
  put(objs,campfire(),600,h*.46+14);lights.push([600,h*.46,120,'#ffb050']);
  put(objs,cabin(),440,h*.46-30);put(objs,tent(),720,h*.46+10);put(objs,tower(),760,h*.46-80);put(objs,cabin(),520,h-30);
@@ -196,5 +198,47 @@ Z.bunker=function(){R=rng(44);const w=T*36,h=T*26,[g,q]=cnv(w,h),objs=[],lights=
  put(objs,car('army',0),w-330,h-90);for(let i=0;i<5;i++)put(objs,barrel(['#b8322a','#5f6b3f'][i%2]),300+i*16,h-80);
  lights.push([w-150,h-120,90,'#e8eef8']);for(const x of[120,w/2-120,w/2+120,w-120])lights.push([x,70,46,'#ff3a2a']);
  return{w,h,ground:g,objs,lights,start:[w/2,h/2+10],dark:.45,noShadow:1}};
-window.CMAP={T,ZONES:[['city','도시 지역'],['forest','숲 지역'],['army','군사 기지'],['bunker','지하 벙커']],build:k=>Z[k]()};
+
+/* ---------------- moods: the same places, painted differently ----------------
+   each one re-paints the floor and every object, adds its own props, and tells the page what weather to draw */
+function clone(c){const[d,q]=cnv(c.width,c.height);q.drawImage(c,0,0);return d}
+function pxEach(c,fn){const q=c.getContext('2d'),id=q.getImageData(0,0,c.width,c.height),d=id.data,w=c.width;fn(d,w,c.height);q.putImageData(id,0,0)}
+function grade(c,m){pxEach(c,(d)=>{for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;let r=d[i],g=d[i+1],b=d[i+2];const l=r*.3+g*.59+b*.11;
+ r=l+(r-l)*m.sat;g=l+(g-l)*m.sat;b=l+(b-l)*m.sat;r=r*m.mul[0]+m.add[0];g=g*m.mul[1]+m.add[1];b=b*m.mul[2]+m.add[2];d[i]=r;d[i+1]=g;d[i+2]=b}})}
+const isOL=(d,i)=>d[i+3]==0||(d[i]<40&&d[i+1]<40&&d[i+2]<46);
+function snowCap(c,o){pxEach(c,(d,w,h)=>{const mark=new Uint8Array(w*h);for(let y=1;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;if(!d[i+3]||isOL(d,i))continue;if(isOL(d,i-w*4))mark[y*w+x]=1}
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(mark[y*w+x])for(let k=0;k<3;k++){const yy=y+k;if(yy>=h)break;const i=(yy*w+x)*4;if(!d[i+3]||isOL(d,i))break;const v=k==2?205:236+(Math.random()*14|0);d[i]=v;d[i+1]=v+4;d[i+2]=255}
+ if(o&&o.roofD)for(let y=3;y<o.roofD-2;y++)for(let x=3;x<w-3;x++){const i=(y*w+x)*4;if(isOL(d,i))continue;const v=228+(Math.random()*20|0);d[i]=v;d[i+1]=v+3;d[i+2]=255}})}
+function vines(c,o){const q=c.getContext('2d'),w=c.width,h=c.height,top=o.roofD||h*.4;for(let n=0;n<w/18;n++){let x=R()*w,y=h-2;const len=R()*(h-top)*.9;for(let k=0;k<len;k++){q.fillStyle=R()<.5?'#3c6a2a':'#55893a';q.fillRect(x|0,y|0,2,1);if(R()<.3)q.fillRect((x|0)+(R()<.5?-2:2),y|0,2,2);y-=1;x+=R()*2-1}}
+ if(o.roofD)for(let n=0;n<w*o.roofD/160;n++){q.fillStyle=R()<.5?'#4f7d35':'#6a8f3a';q.fillRect(3+R()*(w-6),3+R()*(o.roofD-6),ri(2,5),ri(1,3))}}
+function burn(c){pxEach(c,(d)=>{for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;const l=(d[i]+d[i+1]+d[i+2])/3,rust=Math.random()<.35;d[i]=rust?l*.55+60:l*.45+18;d[i+1]=rust?l*.35+28:l*.42+14;d[i+2]=rust?l*.25+12:l*.4+14}})}
+function lamp(){const[c,q]=cnv(26,72);F(q,11,14,4,58,OL);F(q,12,14,2,57,'#5c6068');F(q,4,8,18,8,OL);F(q,5,9,16,6,'#3a3d44');F(q,7,14,12,3,'#ffe6a0');return{c,ox:13,oy:71,solid:[-4,-6,8,6],lamp:1}}
+function rubble(){const[c,q]=cnv(46,26);for(let i=0;i<14;i++){const x=6+R()*34,y=8+R()*14,r=2+R()*5;blob(q,x,y,r+1,r*.7+1,OL);blob(q,x,y-1,r,r*.7,['#7d7a74','#8e8a82','#6a5a4a','#9a6a4a'][ri(0,3)])}F(q,8,10,22,2,'#5a3a22');return{c,ox:23,oy:22}}
+function puddle(q,x,y,rx,ry,c){blob(q,x,y,rx,ry,c||'#1c2a3caa');blob(q,x-rx*.3,y-ry*.3,rx*.4,ry*.25,'#5a7898aa')}
+function splat(q,x,y){for(let i=0;i<8;i++)blob(q,x+(R()-.5)*14,y+(R()-.5)*8,1+R()*4,1+R()*2.5,'#5a161288')}
+const MOODS={
+ base:{n:'기본'},
+ ruin:{n:'폐허',fn(M){const q=M.ground.getContext('2d'),w=M.w,h=M.h;
+   for(let k=0;k<w*h/5000;k++){let x=R()*w,y=R()*h;for(let i=0;i<ri(10,40);i++){F(q,x,y,1,1,'#1c1d20');x+=R()*2-1;y+=R()*2-.6}}
+   for(let k=0;k<w*h/9000;k++){const x=R()*w,y=R()*h,r=ri(10,34);q.save();q.beginPath();for(let i=0;i<9;i++)q.ellipse(x+(R()-.5)*r,y+(R()-.5)*r*.6,r*.5,r*.3,0,0,7);q.clip();const gx=Math.max(0,x-r*1.5|0),gy=Math.max(0,y-r|0);layer(q,t=>grass(t,gx,gy,Math.min(r*3|0,w-gx),Math.min(r*2|0,h-gy),1));q.restore()}
+   for(let k=0;k<w*h/26000;k++)splat(q,R()*w,R()*h);for(let k=0;k<w*h/3000;k++)F(q,R()*w,R()*h,ri(1,3),ri(1,2),['#e8e2d0','#a33a2a','#4a6aa0','#c8a24a'][ri(0,3)]);
+   for(const o of M.objs){o.c=clone(o.c);if(o.car)burn(o.c);else if(o.bld||o.tree)vines(o.c,o);if(o.bld){const qq=o.c.getContext('2d');for(let i=0;i<5;i++){const x=ri(4,o.c.width-12),y=ri(o.roofD+4,o.c.height-8);F(qq,x,y,ri(6,12),ri(4,8),'#1a1b1e');}}}
+   const sm=[];for(const o of M.objs)if(o.car&&R()<.6)sm.push([o.x,o.y-18]);M.smoke=sm.slice(0,5);M.fires=M.smoke.slice(0,3);
+   for(let i=0;i<22;i++){const x=40+R()*(w-80),y=60+R()*(h-90);M.objs.push({...rubble(),x,y})}
+   M.grade={sat:.7,mul:[.97,1,.9],add:[6,6,0]};M.tint='rgba(120,110,70,.18)'}},
+ snow:{n:'겨울',fn(M){const q=M.ground.getContext('2d'),w=M.w,h=M.h;
+   pxEach(M.ground,(d)=>{for(let i=0;i<d.length;i+=4){const n=Math.random();const k=.72+n*.14;d[i]=d[i]*(1-k)+238*k;d[i+1]=d[i+1]*(1-k)+243*k;d[i+2]=d[i+2]*(1-k)+252*k}});
+   for(let k=0;k<w*h/600;k++)F(q,R()*w,R()*h,ri(1,3),1,'#c9d4e2');for(let k=0;k<w*h/14000;k++){let x=R()*w,y=R()*h;for(let i=0;i<20;i++){F(q,x,y,2,2,'#b8c4d6');x+=4+R()*2;y+=R()*2-1}}
+   if(M.water){const[x,y,ww,hh]=M.water;q.fillStyle='#a9cde6';q.fillRect(x,y,ww,hh);for(let i=0;i<ww*hh/80;i++)F(q,x+R()*ww,y+R()*hh,ri(3,9),1,R()<.5?'#d8ecfa':'#8db8d8')}
+   for(const o of M.objs){o.c=clone(o.c);snowCap(o.c,o)}M.snow=1;M.grade={sat:.8,mul:[.96,.99,1.04],add:[0,2,8]};M.tint='rgba(170,200,240,.16)'}},
+ rain:{n:'비 오는 밤',fn(M){const q=M.ground.getContext('2d'),w=M.w,h=M.h;
+   for(let k=0;k<w*h/7000;k++)puddle(q,R()*w,R()*h,ri(8,26),ri(4,10));
+   for(const o of M.objs){o.c=clone(o.c);if(o.bld){const qq=o.c.getContext('2d');pxEach(o.c,(d,ww,hh)=>{for(let y=o.roofD;y<hh;y++)for(let x=0;x<ww;x++){const i=(y*ww+x)*4;if(d[i]==0x2d&&d[i+1]==0x3d&&d[i+2]==0x5a&&Math.random()<.5){d[i]=255;d[i+1]=214;d[i+2]=130}}});M.lights.push([o.x,o.y-10,o.c.width*.5,'#ffcf7a'])}}
+   const add=[];if(M.lights.length<4||1){for(let i=0;i<10;i++){const[x,y]=[60+R()*(w-120),60+R()*(h-100)];add.push({...lamp(),x,y});M.lights.push([x,y-60,70,'#ffe6a0'])}}
+   M.objs.push(...add);M.rain=1;M.dark=Math.max(M.dark||0,.62);M.grade={sat:.7,mul:[.8,.86,1.05],add:[0,4,18]};M.tint='rgba(60,90,160,.22)';M.noShadow=1}},
+ dusk:{n:'노을',fn(M){for(const o of M.objs){}M.grade={sat:1,mul:[1.04,.95,.86],add:[12,3,0]};M.tint='rgba(255,140,60,.14)';M.longShadow=1}}
+};
+function themed(k,th){const M=Z[k]();R=rng(k.length*97+th.length*13);const m=MOODS[th]||MOODS.base;if(m.fn)m.fn(M);
+ if(M.grade){grade(M.ground,M.grade);for(const o of M.objs){if(!m.fn||o.c._g)continue;o.c=o.c===o.c?o.c:o.c;grade(o.c,M.grade)}}M.mood=th;return M}
+window.CMAP={T,ZONES:[['city','도시 지역'],['forest','숲 지역'],['army','군사 기지'],['bunker','지하 벙커']],MOODS:Object.entries(MOODS).map(([k,v])=>[k,v.n]),build:(k,th)=>themed(k,th||'base')};
 })();
